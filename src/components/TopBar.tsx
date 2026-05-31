@@ -32,7 +32,7 @@ export default function TopBar({
         <div className="brand-mark">AP</div>
         <div>
           <h1>APTRANSCO Digital Twin</h1>
-          <p>132/33 kV AIS Substation</p>
+          <p>Ramakuppam 132/33 kV AIS Yard</p>
         </div>
       </div>
 

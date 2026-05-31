@@ -2,7 +2,7 @@ import { ChevronDown, Circle, Crosshair, ShieldCheck, Thermometer, X } from "luc
 import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import { getAssetById } from "../domain/substation";
-import type { TelemetrySample } from "../domain/types";
+import type { BreakerState, InterlockState, IsolatorState, TelemetrySample } from "../domain/types";
 import MetricCards from "./MetricCards";
 import TrendChart from "./TrendChart";
 
@@ -15,6 +15,7 @@ interface InspectorProps {
 
 type InspectorTab = "overview" | "telemetry" | "events" | "config";
 type SectionKey = "health" | "breaker" | "electrical" | "audit" | "temperature" | "model";
+type StatusTone = "normal" | "caution" | "danger";
 
 const TABS: Array<{ id: InspectorTab; label: string }> = [
   { id: "overview", label: "Overview" },
@@ -91,10 +92,11 @@ export default function Inspector({ selectedAssetId, sample, history, onClose }:
           <MetricCards sample={sample} />
           <ConnectionSummary />
 
-          <CollapsibleSection open={openSections.breaker} title="Breaker Status" onToggle={() => toggleSection("breaker")}>
+          <CollapsibleSection open={openSections.breaker} title="Switching & Interlocks" onToggle={() => toggleSection("breaker")}>
             <div className="status-list">
-              <StatusRow label="132 kV Breaker" value={sample?.breakerState ?? "--"} good={sample?.breakerState === "closed"} />
-              <StatusRow label="33 kV Breaker" value={sample?.breakerState ?? "--"} good={sample?.breakerState === "closed"} />
+              <StatusRow label="Breaker Position" value={sample?.breakerState ?? "--"} tone={breakerTone(sample?.breakerState)} />
+              <StatusRow label="Isolator Position" value={sample?.isolatorState ?? "--"} tone={isolatorTone(sample?.isolatorState)} />
+              <StatusRow label="Interlock Permissive" value={sample?.interlockState ?? "--"} tone={interlockTone(sample?.interlockState)} />
             </div>
           </CollapsibleSection>
 
@@ -126,6 +128,8 @@ export default function Inspector({ selectedAssetId, sample, history, onClose }:
                 <Parameter label="Active Power (P)" value={sample ? `${sample.mw.toFixed(1)} MW` : "--"} />
                 <Parameter label="Reactive Power (Q)" value={sample ? `${sample.mvar.toFixed(1)} MVAR` : "--"} />
                 <Parameter label="Frequency" value={sample ? `${sample.frequency.toFixed(2)} Hz` : "--"} />
+                <Parameter label="Breaker / Isolator" value={sample ? `${sentence(sample.breakerState)} / ${sentence(sample.isolatorState)}` : "--"} />
+                <Parameter label="Interlock" value={sample ? sentence(sample.interlockState) : "--"} />
               </tbody>
             </table>
           </CollapsibleSection>
@@ -140,6 +144,8 @@ export default function Inspector({ selectedAssetId, sample, history, onClose }:
             <AuditRow label="Busbar tap alignment" />
             <AuditRow label="HV / LV phase continuity" />
             <AuditRow label="Equipment drops attached" />
+            <AuditRow label="Breaker and isolator statuses mapped" />
+            <AuditRow label="Interlock permissives captured" />
           </div>
         </CollapsibleSection>
       )}
@@ -206,11 +212,11 @@ function SectionHead({ title, open, onToggle }: { title: string; open: boolean; 
   );
 }
 
-function StatusRow({ label, value, good }: { label: string; value: string; good: boolean }) {
+function StatusRow({ label, value, tone }: { label: string; value: string; tone: StatusTone }) {
   return (
     <div className="status-row">
       <span>{label}</span>
-      <strong>
+      <strong className={tone}>
         <Circle size={9} fill="currentColor" /> {sentence(value)}
       </strong>
     </div>
@@ -240,6 +246,27 @@ function AuditRow({ label }: { label: string }) {
 
 function sentence(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+function breakerTone(state?: BreakerState): StatusTone {
+  if (!state) return "caution";
+  if (state === "closed") return "normal";
+  if (state === "tripped") return "danger";
+  return "caution";
+}
+
+function isolatorTone(state?: IsolatorState): StatusTone {
+  if (!state) return "caution";
+  if (state === "closed") return "normal";
+  if (state === "intermediate") return "danger";
+  return "caution";
+}
+
+function interlockTone(state?: InterlockState): StatusTone {
+  if (!state) return "caution";
+  if (state === "permissive") return "normal";
+  if (state === "bypassed") return "danger";
+  return "caution";
 }
 
 function secondaryVoltageFor(primaryVoltage: number) {

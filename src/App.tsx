@@ -68,6 +68,7 @@ export default function App() {
       {bottomPanelOpen ? (
         <BottomPanel
           selectedAssetId={selectedAssetId}
+          samples={samples}
           history={selectedHistory}
           alarms={alarms}
           onClose={() => setBottomPanelOpen(false)}

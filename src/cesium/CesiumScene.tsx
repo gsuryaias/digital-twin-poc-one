@@ -1321,6 +1321,8 @@ function applyMarker(marker: Entity, sample: TelemetrySample | undefined, select
 
 function colorForSample(sample: TelemetrySample) {
   if (sample.alarmSeverity === "critical" || sample.healthStatus === "critical") return RED;
+  if (sample.interlockState === "bypassed" || sample.isolatorState === "intermediate") return RED;
+  if (sample.interlockState === "blocked" || sample.isolatorState !== "closed" || sample.breakerState !== "closed") return AMBER;
   if (sample.alarmSeverity === "medium" || sample.healthStatus === "warning") return AMBER;
   if (sample.alarmSeverity === "low" || sample.healthStatus === "watch") return Color.fromCssColorString("#f3d15b");
   return GREEN;

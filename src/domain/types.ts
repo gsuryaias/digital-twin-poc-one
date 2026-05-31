@@ -13,6 +13,8 @@ export type AssetType =
 
 export type VoltageLevel = "400kV" | "220kV" | "132kV" | "33kV" | "aux";
 export type BreakerState = "closed" | "open" | "tripped" | "maintenance";
+export type IsolatorState = "closed" | "open" | "earthed" | "intermediate" | "maintenance";
+export type InterlockState = "permissive" | "blocked" | "bypassed" | "maintenance";
 export type AlarmSeverity = "none" | "info" | "low" | "medium" | "high" | "critical";
 export type AssetHealth = "excellent" | "good" | "watch" | "warning" | "critical";
 
@@ -58,6 +60,8 @@ export interface TelemetrySample {
   mvar: number;
   temperature: number;
   breakerState: BreakerState;
+  isolatorState: IsolatorState;
+  interlockState: InterlockState;
   frequency: number;
   powerFactor: number;
   health: number;

@@ -745,11 +745,11 @@ button {
 
 .tree-row {
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) 10px;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 29px;
+  min-height: 31px;
   border: 1px solid transparent;
   border-radius: 5px;
   background: transparent;
@@ -790,6 +790,43 @@ button {
 .asset-dot.high,
 .asset-dot.critical {
   background: var(--red);
+}
+
+.switch-tags {
+  display: inline-flex;
+  gap: 2px;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+
+.switch-chip {
+  display: grid;
+  min-width: 18px;
+  height: 16px;
+  place-items: center;
+  border: 1px solid rgba(139, 180, 204, 0.24);
+  border-radius: 4px;
+  background: rgba(7, 22, 32, 0.74);
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 1;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+
+.switch-chip.normal {
+  color: var(--green);
+  border-color: rgba(99, 230, 111, 0.28);
+}
+
+.switch-chip.caution {
+  color: var(--amber);
+  border-color: rgba(245, 185, 66, 0.34);
+}
+
+.switch-chip.danger {
+  color: var(--red);
+  border-color: rgba(255, 93, 79, 0.38);
 }
 
 .scene-toolbar {
@@ -975,6 +1012,18 @@ button {
   font-size: 13px;
 }
 
+.status-row strong.normal {
+  color: var(--green);
+}
+
+.status-row strong.caution {
+  color: var(--amber);
+}
+
+.status-row strong.danger {
+  color: var(--red);
+}
+
 .table-section table,
 .alarms-table table {
   width: 100%;
@@ -1147,7 +1196,8 @@ button {
 }
 
 .sld-drop,
-.sld-isolator {
+.sld-isolator,
+.sld-earth-switch {
   fill: none;
   stroke: #d6e7f0;
   stroke-width: 1.6;
@@ -1156,6 +1206,28 @@ button {
 
 .sld-bay.alarm .sld-drop,
 .sld-bay.alarm .sld-isolator {
+  stroke: var(--amber);
+}
+
+.sld-bay.breaker-open .sld-device,
+.sld-feeder-drop.breaker-open .sld-device,
+.sld-bay.isolator-open .sld-isolator,
+.sld-feeder-drop.isolator-open .sld-drop,
+.sld-bay.isolator-maintenance .sld-isolator,
+.sld-bay.interlock-blocked .sld-device,
+.sld-feeder-drop.interlock-blocked .sld-device {
+  stroke: var(--amber);
+}
+
+.sld-bay.breaker-tripped .sld-device,
+.sld-feeder-drop.breaker-tripped .sld-device,
+.sld-bay.isolator-intermediate .sld-isolator,
+.sld-bay.interlock-bypassed .sld-device,
+.sld-feeder-drop.interlock-bypassed .sld-device {
+  stroke: var(--red);
+}
+
+.sld-earth-switch {
   stroke: var(--amber);
 }
 
@@ -1175,6 +1247,33 @@ button {
   stroke: #d6e7f0;
   stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
+}
+
+.sld-switch-badge {
+  color: var(--green);
+}
+
+.sld-switch-badge rect {
+  fill: rgba(7, 20, 31, 0.92);
+  stroke: currentColor;
+  stroke-width: 0.9;
+  vector-effect: non-scaling-stroke;
+}
+
+.sld-switch-badge text {
+  fill: currentColor;
+  font-size: 6.5px;
+  font-weight: 900;
+  letter-spacing: 0;
+  text-anchor: middle;
+}
+
+.sld-switch-badge.caution {
+  color: var(--amber);
+}
+
+.sld-switch-badge.danger {
+  color: var(--red);
 }
 
 .sld-mimic .feeder {
@@ -1771,6 +1870,18 @@ button {
 .audit-row strong {
   color: var(--green);
   font-size: 11px;
+}
+
+.audit-row strong.normal {
+  color: var(--green);
+}
+
+.audit-row strong.caution {
+  color: var(--amber);
+}
+
+.audit-row strong.danger {
+  color: var(--red);
 }
 
 .bottom-deck {

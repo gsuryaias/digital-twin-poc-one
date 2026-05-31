@@ -1,7 +1,7 @@
 import { BatteryCharging, Boxes, Building2, Cable, ChevronDown, Filter, Search, ShieldCheck, Zap } from "lucide-react";
 import { useMemo, useState } from "react";
 import { ASSET_GROUPS, PRIMARY_ASSET_ID, SUBSTATION_ASSETS } from "../domain/substation";
-import type { SubstationAsset, TelemetrySample } from "../domain/types";
+import type { BreakerState, InterlockState, IsolatorState, SubstationAsset, TelemetrySample } from "../domain/types";
 
 interface AssetTreeProps {
   selectedAssetId: string;
@@ -57,7 +57,7 @@ export default function AssetTree({ selectedAssetId, samples, onSelectAsset }: A
           className={`tree-row root ${selectedAssetId === PRIMARY_ASSET_ID ? "selected" : ""}`}
           onClick={() => onSelectAsset(PRIMARY_ASSET_ID)}
         >
-          <Boxes size={15} /> 132/33 kV AIS POC
+          <Boxes size={15} /> Ramakuppam 132/33 AIS
         </button>
       </div>
 
@@ -84,7 +84,7 @@ export default function AssetTree({ selectedAssetId, samples, onSelectAsset }: A
               >
                 <TreeIcon asset={asset} />
                 <span>{asset.name}</span>
-                <span className={`asset-dot ${samples[asset.id]?.alarmSeverity ?? "none"}`} />
+                <SwitchStatus sample={samples[asset.id]} />
               </button>
             ))}
         </div>
@@ -107,4 +107,48 @@ function TreeIcon({ asset }: { asset: SubstationAsset }) {
   if (asset.type === "auxiliary") return <BatteryCharging size={14} />;
   if (asset.type === "fence") return <ShieldCheck size={14} />;
   return <Boxes size={14} />;
+}
+
+function SwitchStatus({ sample }: { sample?: TelemetrySample }) {
+  if (!sample) return <span className="asset-dot none" />;
+
+  const label = `Breaker ${sample.breakerState}, isolator ${sample.isolatorState}, interlock ${sample.interlockState}`;
+
+  return (
+    <span className="switch-tags" aria-label={label} title={label}>
+      <span className={`switch-chip ${breakerTone(sample.breakerState)}`}>B{statusCode(sample.breakerState)}</span>
+      <span className={`switch-chip ${isolatorTone(sample.isolatorState)}`}>I{statusCode(sample.isolatorState)}</span>
+      <span className={`switch-chip ${interlockTone(sample.interlockState)}`}>L{statusCode(sample.interlockState)}</span>
+    </span>
+  );
+}
+
+function statusCode(state: BreakerState | IsolatorState | InterlockState) {
+  if (state === "permissive") return "P";
+  if (state === "blocked") return "B";
+  if (state === "bypassed") return "X";
+  if (state === "tripped") return "T";
+  if (state === "closed") return "C";
+  if (state === "open") return "O";
+  if (state === "earthed") return "E";
+  if (state === "intermediate") return "N";
+  return "M";
+}
+
+function breakerTone(state: BreakerState) {
+  if (state === "closed") return "normal";
+  if (state === "tripped") return "danger";
+  return "caution";
+}
+
+function isolatorTone(state: IsolatorState) {
+  if (state === "closed") return "normal";
+  if (state === "intermediate") return "danger";
+  return "caution";
+}
+
+function interlockTone(state: InterlockState) {
+  if (state === "permissive") return "normal";
+  if (state === "bypassed") return "danger";
+  return "caution";
 }

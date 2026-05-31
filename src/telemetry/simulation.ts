@@ -4,6 +4,8 @@ import type {
   AlarmSeverity,
   AssetHealth,
   BreakerState,
+  InterlockState,
+  IsolatorState,
   SubstationAsset,
   TelemetryAdapter,
   TelemetrySample
@@ -108,9 +110,11 @@ function sampleAsset(asset: SubstationAsset, timestamp: number, tick: number, in
   const frequency = round(49.98 + Math.sin(tick / 18) * 0.035, 2);
   const powerFactor = round(Math.min(0.99, Math.max(0.86, 0.96 + slow * 0.015)), 2);
   const breakerState = breakerStateFor(asset, tick, index);
+  const isolatorState = isolatorStateFor(asset, tick, index);
+  const interlockState = interlockStateFor(asset, tick, index, breakerState, isolatorState);
   const health = healthScore(asset, temperature, current, tick, index);
   const healthStatus = healthStatusFor(health);
-  const alarmSeverity = alarmFor(asset, temperature, current, breakerState, health);
+  const alarmSeverity = alarmFor(asset, temperature, current, breakerState, isolatorState, interlockState, health);
 
   return {
     timestamp,
@@ -121,12 +125,14 @@ function sampleAsset(asset: SubstationAsset, timestamp: number, tick: number, in
     mvar,
     temperature,
     breakerState,
+    isolatorState,
+    interlockState,
     frequency,
     powerFactor,
     health,
     healthStatus,
     alarmSeverity,
-    message: messageFor(asset, alarmSeverity, temperature, current, breakerState)
+    message: messageFor(asset, alarmSeverity, temperature, current, breakerState, isolatorState, interlockState)
   };
 }
 
@@ -184,6 +190,29 @@ function breakerStateFor(asset: SubstationAsset, tick: number, index: number): B
   return "closed";
 }
 
+function isolatorStateFor(asset: SubstationAsset, tick: number, index: number): IsolatorState {
+  if (asset.id === "feeder-33-spare") return "open";
+  if (asset.id === "cap-bank-33-1" && tick % 240 > 224) return "maintenance";
+  if (asset.id === "line-132-santhipuram-1" && tick % 180 > 164) return "open";
+  if (asset.id === "bay-132-bus-coupler" && (tick + index) % 181 === 0) return "intermediate";
+  return "closed";
+}
+
+function interlockStateFor(
+  asset: SubstationAsset,
+  tick: number,
+  index: number,
+  breakerState: BreakerState,
+  isolatorState: IsolatorState
+): InterlockState {
+  if (breakerState === "tripped" || isolatorState === "intermediate") return "blocked";
+  if (isolatorState === "maintenance") return "maintenance";
+  if (asset.id === "fire-detection") return "permissive";
+  if (asset.id === "feeder-33-industrial" && tick % 145 > 128) return "blocked";
+  if (asset.id === "cap-bank-33-1" && tick % 360 > 348 + (index % 2)) return "bypassed";
+  return "permissive";
+}
+
 function healthScore(asset: SubstationAsset, temperature: number, current: number, tick: number, index: number) {
   const thermalPenalty = Math.max(0, temperature - 52) * 1.1;
   const currentPenalty = Math.max(0, current - currentBase(asset) - 24) * 0.08;
@@ -205,13 +234,19 @@ function alarmFor(
   temperature: number,
   current: number,
   breakerState: BreakerState,
+  isolatorState: IsolatorState,
+  interlockState: InterlockState,
   health: number
 ): AlarmSeverity {
   if (breakerState === "tripped") return "critical";
+  if (interlockState === "bypassed") return "high";
+  if (isolatorState === "intermediate") return "high";
+  if (interlockState === "blocked") return "medium";
   if (asset.id === "ptr-2" && temperature > 56.5) return "medium";
   if (asset.id === "cap-bank-33-1" && health < 70) return "low";
   if (current > currentBase(asset) + 47) return "low";
   if (health < 55) return "high";
+  if (isolatorState === "open" || isolatorState === "maintenance" || interlockState === "maintenance") return "info";
   if (breakerState === "open") return "info";
   return "none";
 }
@@ -237,10 +272,17 @@ function messageFor(
   severity: AlarmSeverity,
   temperature: number,
   current: number,
-  breakerState: BreakerState
+  breakerState: BreakerState,
+  isolatorState: IsolatorState,
+  interlockState: InterlockState
 ) {
   if (severity === "none") return undefined;
   if (breakerState === "tripped") return `${asset.name} breaker trip detected`;
+  if (interlockState === "bypassed") return `${asset.name} interlock bypass detected`;
+  if (interlockState === "blocked") return `${asset.name} interlock permissive blocked`;
+  if (isolatorState === "intermediate") return `${asset.name} isolator intermediate`;
+  if (isolatorState === "maintenance") return `${asset.name} isolator under maintenance`;
+  if (isolatorState === "open") return `${asset.name} isolator open`;
   if (breakerState === "open") return `${asset.name} breaker open`;
   if (temperature > 58) return `Top oil temperature high (${temperature.toFixed(1)} C)`;
   if (current > currentBase(asset) + 47) return `High current warning (${current.toFixed(1)} A)`;
